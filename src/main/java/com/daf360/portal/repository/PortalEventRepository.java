@@ -17,6 +17,16 @@ public interface PortalEventRepository extends JpaRepository<PortalEvent, Long> 
                                                @Param("to") LocalDate to,
                                                @Param("paysId") Long paysId);
 
+    /** Même lecture pour PLUSIEURS pays ; {@code allPays = 1} = aucun filtre de pays. */
+    @Query("SELECT e FROM PortalEvent e WHERE e.deleted = false " +
+           "AND e.eventDate BETWEEN :from AND :to " +
+           "AND (:allPays = 1 OR e.paysId IS NULL OR e.paysId IN :paysIds) " +
+           "ORDER BY e.eventDate ASC")
+    List<PortalEvent> findActiveEventsInRangeIn(@Param("from") java.time.LocalDate from,
+                                                @Param("to") java.time.LocalDate to,
+                                                @Param("allPays") int allPays,
+                                                @Param("paysIds") java.util.Collection<Long> paysIds);
+
     @Query("SELECT e FROM PortalEvent e WHERE e.deleted = false " +
            "AND e.eventDate BETWEEN :from AND :to " +
            "AND (:paysId IS NULL OR e.paysId IS NULL OR e.paysId = :paysId) " +

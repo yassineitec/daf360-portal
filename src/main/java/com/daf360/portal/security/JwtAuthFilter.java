@@ -89,10 +89,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private PaysScopeContext.Scope resolveScope(Claims claims,
                                                 List<SimpleGrantedAuthority> authorities) {
-        boolean global = authorities.stream()
-                .anyMatch(a -> PaysScopeContext.isGlobalPermission(a.getAuthority()));
+        // PLUS D'EXCEPTION ADMIN (2026-11-23) : ADMIN_ROLES / RH_SUPER_ADMIN ouvraient tous les
+        // pays quel que soit le « Périmètre pays » du rôle. C'est désormais ce périmètre, écrit
+        // dans le jeton (`paysScopeAll` / `paysIds`), qui décide pour tous — comme au RH et en
+        // finance. `authorities` reste en paramètre pour ne pas changer l'appelant.
         Boolean scopeAll = claims.get("paysScopeAll", Boolean.class);
-        if (global || Boolean.TRUE.equals(scopeAll)) {
+        if (Boolean.TRUE.equals(scopeAll)) {
             return new PaysScopeContext.Scope(true, java.util.Set.of());
         }
 

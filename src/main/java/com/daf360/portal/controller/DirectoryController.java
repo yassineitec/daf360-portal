@@ -35,6 +35,7 @@ public class DirectoryController {
                         @RequestParam(defaultValue = "20") int size,
                         @RequestParam(required = false) String search,
                         @RequestParam(required = false) Long departmentId,
+                        @RequestParam(required = false) List<Long> paysId,
                         @RequestParam(defaultValue = "fr") String lang) {
 
                 // Unsorted on purpose: `search` carries its own ORDER BY (newest hire
@@ -42,13 +43,14 @@ public class DirectoryController {
                 // could only ever act as a tiebreaker behind the unique u.id.
                 Pageable pageable = PageRequest.of(page, size);
 
-                // La portée pays vient du JETON, pas d'un paramètre : l'annuaire ne doit pas
-                // pouvoir être élargi depuis l'URL. Voir PaysScopeContext.
-                PaysScopeContext.Scope scope = PaysScopeContext.current();
+                // La portée pays vient du JETON : `paysId` (drapeaux de la barre, `179,53`) ne
+                // peut que la RESTREINDRE — resolveList ignore un pays hors périmètre, l'annuaire
+                // ne peut donc pas être élargi depuis l'URL. null = aucun filtre (rôle ALL).
+                List<Long> pays = PaysScopeContext.resolveList(paysId);
 
                 Page<User> usersPage = userRepository.search(
                                 search, departmentId,
-                                scope.unfiltered(), scope.idsOrPlaceholder(), pageable);
+                                pays == null, pays == null || pays.isEmpty() ? List.of(-1L) : pays, pageable);
 
                 List<PortalEmployeeDto> content = usersPage.getContent()
                                 .stream()

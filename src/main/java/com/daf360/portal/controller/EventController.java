@@ -25,19 +25,22 @@ public class EventController {
     public ResponseEntity<List<EventResponse>> getEventsForRange(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-            @RequestParam(required = false) Long paysId,
+            @RequestParam(required = false) List<Long> paysId,
             Authentication authentication) {
         Long userId = authentication != null ? Long.valueOf((String) authentication.getPrincipal()) : null;
-        return ResponseEntity.ok(eventService.getEventsForRange(paysId, from, to, userId));
+        // Drapeaux de la barre (`paysId=179,53`), bornés au périmètre du rôle.
+        return ResponseEntity.ok(eventService.getEventsForRangeIn(
+                com.daf360.portal.security.PaysScopeContext.resolveList(paysId), from, to, userId));
     }
 
     @GetMapping("/upcoming")
     public ResponseEntity<List<EventResponse>> getUpcoming(
             @RequestParam(defaultValue = "30") int days,
-            @RequestParam(required = false) Long paysId,
+            @RequestParam(required = false) List<Long> paysId,
             Authentication authentication) {
         Long userId = authentication != null ? Long.valueOf((String) authentication.getPrincipal()) : null;
-        return ResponseEntity.ok(eventService.getUpcomingEvents(paysId, days, userId));
+        return ResponseEntity.ok(eventService.getUpcomingEventsIn(
+                com.daf360.portal.security.PaysScopeContext.resolveList(paysId), days, userId));
     }
 
     @PostMapping

@@ -42,6 +42,36 @@ public class EventService {
         return events;
     }
 
+    /**
+     * Événements de PLUSIEURS pays (drapeaux de la barre, déjà bornés au périmètre du rôle) ;
+     * {@code null} = tous les pays. Un événement sans pays (toute l'entreprise) passe toujours.
+     */
+    @Transactional(readOnly = true)
+    public List<EventResponse> getEventsForRangeIn(List<Long> paysIds, LocalDate from, LocalDate to, Long userId) {
+        List<EventResponse> events = new ArrayList<>();
+        if (paysIds == null || !paysIds.isEmpty()) {
+            portalEventRepository.findActiveEventsInRangeIn(from, to, paysIds == null ? 1 : 0,
+                            paysIds == null ? List.of(-1L) : paysIds)
+                .forEach(e -> events.add(toResponse(e)));
+        }
+        events.addAll(birthdayService.getBirthdaysForRangeIn(paysIds, from, to));
+
+        if (userId != null) {
+            userRepository.findById(userId).ifPresent(user ->
+                events.addAll(leaveEventService.getLeaveEvents(user.getEmail(), from, to))
+            );
+        }
+
+        events.sort(Comparator.comparing(EventResponse::getEventDate));
+        return events;
+    }
+
+    @Transactional(readOnly = true)
+    public List<EventResponse> getUpcomingEventsIn(List<Long> paysIds, int days, Long userId) {
+        LocalDate from = LocalDate.now();
+        return getEventsForRangeIn(paysIds, from, from.plusDays(days), userId);
+    }
+
     @Transactional(readOnly = true)
     public List<EventResponse> getUpcomingEvents(Long paysId, int days, Long userId) {
         LocalDate from = LocalDate.now();

@@ -42,7 +42,22 @@ public class BirthdayService {
         // This was findAll() over every profile followed by one user lookup PER profile —
         // an N+1 that grew with headcount on every calendar paint, and pulled columns
         // (photo_url, national_id, passport_number…) the calendar never reads.
-        List<Object[]> anchors = employeeProfileRepository.findAnniversaryAnchors(paysId);
+        return toEvents(employeeProfileRepository.findAnniversaryAnchors(paysId), from, to);
+    }
+
+    /**
+     * Même flux pour PLUSIEURS pays (drapeaux de la barre, déjà bornés au périmètre du rôle) ;
+     * {@code null} = tous les pays, une liste vide = aucun.
+     */
+    @Cacheable(value = "anniversaries", key = "'in_' + #paysIds + '_' + #from + '_' + #to")
+    @Transactional(readOnly = true)
+    public List<EventResponse> getBirthdaysForRangeIn(List<Long> paysIds, LocalDate from, LocalDate to) {
+        if (paysIds != null && paysIds.isEmpty()) return new ArrayList<>();
+        return toEvents(employeeProfileRepository.findAnniversaryAnchorsIn(
+                paysIds == null ? 1 : 0, paysIds == null ? List.of(-1L) : paysIds), from, to);
+    }
+
+    private List<EventResponse> toEvents(List<Object[]> anchors, LocalDate from, LocalDate to) {
         List<EventResponse> result = new ArrayList<>();
 
         for (Object[] row : anchors) {

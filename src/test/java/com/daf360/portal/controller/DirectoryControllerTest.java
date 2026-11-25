@@ -81,7 +81,7 @@ class DirectoryControllerTest {
         givenPays(1L, "Tunisie", "TN");
         when(profileRepository.findByUserId(1L)).thenReturn(Optional.empty());
 
-        EmployeePageResponse res = controller().listEmployees(0, 20, "k", null, "fr");
+        EmployeePageResponse res = controller().listEmployees(0, 20, "k", null, null, "fr");
 
         assertThat(res.content()).hasSize(1);
         PortalEmployeeDto dto = res.content().get(0);
@@ -115,7 +115,7 @@ class DirectoryControllerTest {
         when(profileRepository.findByUserId(1L)).thenReturn(Optional.empty());
         when(profileRepository.findByUserId(2L)).thenReturn(Optional.of(profile));
 
-        EmployeePageResponse res = controller().listEmployees(0, 20, "k", null, "fr");
+        EmployeePageResponse res = controller().listEmployees(0, 20, "k", null, null, "fr");
 
         assertThat(res.content()).extracting(PortalEmployeeDto::getLastName)
                 .containsExactly("Bensalah", "Mrad");
@@ -129,7 +129,7 @@ class DirectoryControllerTest {
         givenUsers(user(3L, "Sans Pays", null));
         when(profileRepository.findByUserId(3L)).thenReturn(Optional.empty());
 
-        EmployeePageResponse res = controller().listEmployees(0, 20, null, null, "fr");
+        EmployeePageResponse res = controller().listEmployees(0, 20, null, null, null, "fr");
 
         assertThat(res.content()).hasSize(1);
         assertThat(res.content().get(0).getCountry()).isNull();
@@ -143,7 +143,7 @@ class DirectoryControllerTest {
         givenPays(1L, "Tunisie", "TN");
         when(profileRepository.findByUserId(1L)).thenReturn(Optional.empty());
 
-        EmployeePageResponse res = controller().listEmployees(0, 20, "k", null, "en");
+        EmployeePageResponse res = controller().listEmployees(0, 20, "k", null, null, "en");
 
         assertThat(res.content()).hasSize(1);
         assertThat(res.content().get(0).getGrade()).isNull();
@@ -157,7 +157,7 @@ class DirectoryControllerTest {
         givenPays(1L, "Tunisie", "TN");
         when(profileRepository.findByUserId(4L)).thenReturn(Optional.empty());
 
-        EmployeePageResponse res = controller().listEmployees(0, 20, null, null, "fr");
+        EmployeePageResponse res = controller().listEmployees(0, 20, null, null, null, "fr");
 
         assertThat(res.content().get(0).getFirstName()).isEqualTo("Cher");
         assertThat(res.content().get(0).getLastName()).isEmpty();

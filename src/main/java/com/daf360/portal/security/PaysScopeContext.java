@@ -49,6 +49,26 @@ public final class PaysScopeContext {
         return scope != null ? scope : new Scope(true, Set.of());
     }
 
+    /**
+     * Les pays d'une LISTE, à partir des drapeaux de la barre (`paysId=179,53`), bornés au
+     * périmètre du rôle — même contrat que `TenantService#resolvePaysList` côté RH :
+     * {@code null} = aucun filtre (rôle « Tous les pays » sans drapeau) ; rien de demandé =
+     * tout le périmètre ; sinon les pays demandés que le rôle permet (et s'il n'y en a aucun,
+     * tout le périmètre — jamais « tout » par défaut).
+     */
+    public static java.util.List<Long> resolveList(java.util.Collection<Long> requested) {
+        Scope scope = current();
+        java.util.List<Long> asked = requested == null ? java.util.List.of()
+                : requested.stream().filter(java.util.Objects::nonNull).filter(id -> id > 0)
+                           .distinct().toList();
+        if (asked.isEmpty()) {
+            return scope.unfiltered() ? null : java.util.List.copyOf(new java.util.TreeSet<>(scope.paysIds()));
+        }
+        if (scope.unfiltered()) return asked;
+        java.util.List<Long> allowed = asked.stream().filter(scope.paysIds()::contains).toList();
+        return allowed.isEmpty() ? java.util.List.copyOf(new java.util.TreeSet<>(scope.paysIds())) : allowed;
+    }
+
     public static boolean isGlobalPermission(String authority) {
         return GLOBAL_PERMISSIONS.contains(authority);
     }

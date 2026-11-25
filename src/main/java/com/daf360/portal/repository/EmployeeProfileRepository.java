@@ -43,4 +43,15 @@ public interface EmployeeProfileRepository extends JpaRepository<EmployeeProfile
               AND (p.dateOfBirth IS NOT NULL OR p.hireDate IS NOT NULL)
             """)
     List<Object[]> findAnniversaryAnchors(@Param("paysId") Long paysId);
+
+    /** Même lecture pour PLUSIEURS pays ; {@code allPays = 1} = aucun filtre de pays. */
+    @Query("""
+            SELECT p.id, p.paysId, p.dateOfBirth, p.hireDate, u.fullName
+            FROM EmployeeProfile p
+            LEFT JOIN User u ON u.id = p.userId
+            WHERE (:allPays = 1 OR p.paysId IN :paysIds)
+              AND (p.dateOfBirth IS NOT NULL OR p.hireDate IS NOT NULL)
+            """)
+    List<Object[]> findAnniversaryAnchorsIn(@Param("allPays") int allPays,
+                                            @Param("paysIds") java.util.Collection<Long> paysIds);
 }
