@@ -32,6 +32,7 @@ public class UserService {
     private final EmployeeProfileRepository employeeProfileRepository;
     private final UserSyncService userSyncService;
     private final AppProperties appProperties;
+    private final ViewAsService viewAsService;
 
     @Cacheable(value = "userInfo", key = "#userId")
     @Transactional(readOnly = true)
@@ -43,10 +44,15 @@ public class UserService {
             .map(Pays::getIsoCode)
             .orElse(null);
 
-        Role role = user.getRole();
+        // « Voir en tant que » (V143): a technical account may borrow another role. Everything
+        // below — roleId, permissions, pays scope, the rhToken every backend reads — then
+        // follows the borrowed role; the identity (userId) stays the account's own.
+        Role role = viewAsService.active(user)
+                .map(ViewAsService.Active::role)
+                .orElse(user.getRole());
         // Use recursive extractPermissions to match exactly what the JWT contains,
         // including permissions inherited from subordinate roles in the hierarchy.
-        List<String> permissions = userSyncService.extractPermissions(user);
+        List<String> permissions = userSyncService.extractPermissions(role);
 
         var employeeProfile = employeeProfileRepository.findByUserId(userId);
         String photoUrl  = employeeProfile.map(ep -> ep.getPhotoUrl()).orElse(null);
@@ -55,7 +61,7 @@ public class UserService {
         // Resolved from the role (V74), not from user.paysId — see UserSyncService.extractPaysScope.
         // A null here degrades to the user's own country, i.e. pre-V74 behaviour: narrowing is
         // the safe direction, whereas defaulting to "unrestricted" would fail open.
-        PaysScope paysScope = userSyncService.extractPaysScope(user);
+        PaysScope paysScope = userSyncService.extractPaysScope(user, role);
         if (paysScope == null) {
             paysScope = user.getPaysId() != null
                     ? PaysScope.of(List.of(user.getPaysId()))

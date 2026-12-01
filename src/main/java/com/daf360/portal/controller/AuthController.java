@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
+import com.daf360.portal.service.ViewAsService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -34,6 +35,7 @@ public class AuthController {
     private final UserSyncService userSyncService;
     private final AuditLogService auditLogService;
     private final CacheManager cacheManager;
+    private final ViewAsService viewAsService;
 
     /** Redirect browser to Azure AD login */
     @GetMapping("/login")
@@ -65,11 +67,16 @@ public class AuthController {
             return ResponseEntity.status(401).body(Map.of("error", "Invalid refresh token"));
         }
 
+        // « Voir en tant que » (V143): the cookie carries the same role and pays scope as the
+        // rhToken /api/me hands out, so no backend sees two different roles for one session.
+        com.daf360.portal.entity.Role effectiveRole = viewAsService.active(user)
+                .map(ViewAsService.Active::role)
+                .orElse(user.getRole());
         String newAccessJwt = jwtTokenService.generateAccessToken(
             user.getId(), user.getAzureOid(), user.getEmail(),
-            user.getRole() != null ? user.getRole().getId() : null,
+            effectiveRole != null ? effectiveRole.getId() : null,
             user.getPaysId(),
-            userSyncService.extractPaysScope(user)
+            userSyncService.extractPaysScope(user, effectiveRole)
         );
 
         // The shell re-fetches /api/me right after this call to pick up a fresh rhToken —
@@ -104,6 +111,8 @@ public class AuthController {
                 userRepository.clearRefreshToken(userId);
 
                 String ip = getClientIp(request);
+                // Logout always ends « voir en tant que » (V143).
+                viewAsService.stop(userId, ip);
                 auditLogService.log("LOGOUT", "PORTAL", String.valueOf(userId), ip, null);
             } catch (Exception e) {
                 log.debug("Logout — could not parse token: {}", e.getMessage());

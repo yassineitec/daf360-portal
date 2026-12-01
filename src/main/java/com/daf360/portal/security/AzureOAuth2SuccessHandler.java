@@ -37,6 +37,7 @@ public class AzureOAuth2SuccessHandler implements AuthenticationSuccessHandler {
     private final AuditLogService auditLogService;
     private final UserRepository userRepository;
     private final OAuth2AuthorizedClientService authorizedClientService;
+    private final com.daf360.portal.service.ViewAsService viewAsService;
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request,
@@ -59,6 +60,9 @@ public class AzureOAuth2SuccessHandler implements AuthenticationSuccessHandler {
             ? client.getRefreshToken().getTokenValue() : "";
 
         User user = userSyncService.syncUser(oidcUser.getIdToken(), ms365AccessToken, ms365RefreshToken);
+        // A fresh sign-in always starts on the REAL role: a « voir en tant que » left running by
+        // a session that expired without logout ends here (V143).
+        viewAsService.stop(user.getId(), request.getRemoteAddr());
         // No permissions in this token — see JwtTokenService.generateAccessToken.
         String accessJwt = jwtTokenService.generateAccessToken(
             user.getId(),

@@ -76,7 +76,14 @@ public class UserSyncService {
      * Deduplicates automatically. Returns empty list if role is null or soft-deleted.
      */
     public List<String> extractPermissions(User user) {
-        Role role = user.getRole();
+        return extractPermissions(user.getRole());
+    }
+
+    /**
+     * Same as {@link #extractPermissions(User)} for an arbitrary role — used by « Voir en tant
+     * que » (ViewAsService), where a technical account borrows another role's permissions.
+     */
+    public List<String> extractPermissions(Role role) {
         // Fix 5: ignore soft-deleted roles
         if (role == null || Boolean.TRUE.equals(role.getDeleted())) {
             return List.of();
@@ -105,7 +112,11 @@ public class UserSyncService {
      * holders must each stay inside their own.
      */
     public PaysScope extractPaysScope(User user) {
-        Role role = user.getRole();
+        return extractPaysScope(user, user.getRole());
+    }
+
+    /** Country scope of {@code role} for {@code user} (OWN reads the user's own pays). */
+    public PaysScope extractPaysScope(User user, Role role) {
         if (role == null || Boolean.TRUE.equals(role.getDeleted())) {
             return ownPaysOnly(user);
         }

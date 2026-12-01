@@ -32,6 +32,8 @@ class UserServiceTest {
     @Mock EmployeeProfileRepository  employeeProfileRepository;
     @Mock UserSyncService            userSyncService;
     @Mock AppProperties              appProperties;
+    // Mockito answers Optional.empty() for active(): no « voir en tant que » in these tests.
+    @Mock ViewAsService              viewAsService;
 
     private UserService userService;
 
@@ -43,7 +45,7 @@ class UserServiceTest {
         when(appProperties.getJwtSecret()).thenReturn("daf360-change-me-in-production-32chars");
 
         userService = new UserService(userRepository, paysRepository,
-                employeeProfileRepository, userSyncService, appProperties);
+                employeeProfileRepository, userSyncService, appProperties, viewAsService);
     }
 
     private User buildUser(Long id, Role role) {
@@ -77,7 +79,7 @@ class UserServiceTest {
         when(userRepository.findById(7L)).thenReturn(Optional.of(buildUser(7L, role)));
         when(paysRepository.findById(1L)).thenReturn(Optional.of(pays));
         when(employeeProfileRepository.findByUserId(7L)).thenReturn(Optional.empty());
-        when(userSyncService.extractPaysScope(org.mockito.ArgumentMatchers.any()))
+        when(userSyncService.extractPaysScope(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
                 .thenReturn(PaysScope.of(List.of(179L, 53L, 185L)));
 
         MeResponse response = userService.getUserInfo(7L);
@@ -107,7 +109,7 @@ class UserServiceTest {
         when(userRepository.findById(7L)).thenReturn(Optional.of(buildUser(7L, role)));
         when(paysRepository.findById(1L)).thenReturn(Optional.empty());
         when(employeeProfileRepository.findByUserId(7L)).thenReturn(Optional.empty());
-        when(userSyncService.extractPaysScope(org.mockito.ArgumentMatchers.any()))
+        when(userSyncService.extractPaysScope(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
                 .thenReturn(PaysScope.unrestricted());
 
         MeResponse response = userService.getUserInfo(7L);
